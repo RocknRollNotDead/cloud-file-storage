@@ -5,8 +5,8 @@
 [ТЗ проекта](https://zhukovsd.github.io/java-backend-learning-course/projects/cloud-file-storage/).
 
 Задеплоен на https://cloud-file-storage.codeportfolio.ru/
-Api доступно по http://193.168.46.216:8080/
-Swagger доступен по http://193.168.46.216:8080/swagger-ui.html или по https://cloud-file-storage.codeportfolio.ru/swagger-ui.html
+~~Api доступно по http://193.168.46.216:8080/~~
+Swagger доступен ~~по http://193.168.46.216:8080/swagger-ui.html или~~ по https://cloud-file-storage.codeportfolio.ru/swagger-ui.html
 
 ## Стек и структура
 

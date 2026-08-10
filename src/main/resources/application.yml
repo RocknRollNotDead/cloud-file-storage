@@ -1,5 +1,5 @@
 server:
-  port: 8081
+  port: 8080
   servlet:
     session:
       cookie:
@@ -15,7 +15,7 @@ spring:
 
   datasource:
     # я вынес это в разные application, но моё решение с переменной localhost мне кажется изящнее
-    url: jdbc:postgresql://${LOCALHOST:mydb}:5432/cloud_db
+    url: jdbc:postgresql://${LOCALHOST:db}:5432/cloud_db
     username: ${DB_LOGIN}
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver

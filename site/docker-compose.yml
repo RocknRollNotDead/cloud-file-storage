@@ -23,31 +23,7 @@ services:
       - certs:/etc/nginx/certs
       - acme:/etc/acme.sh
       - /var/run/docker.sock:/var/run/docker.sock:ro
-  
 
-  tomcat-app:
-    image: tomcat-app:latest
-    environment:
-      DB_URL: mydb:5432/mydb
-      DB_LOGIN: postgres
-      DB_PASSWORD: ${DB_PASSWORD}
-
-      DB_PATH: /var/lib/currency-exchange/database.db
-
-      VIRTUAL_HOST: codeportfolio.ru
-      VIRTUAL_PORT: 8080
-      VIRTUAL_PATH: /
-      LETSENCRYPT_HOST: codeportfolio.ru
-      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL}
-
-
-    depends_on:
-      mydb:
-        condition: service_healthy
-    expose:
-      - "8080"
-    volumes:
-      - sqlite-data:/var/lib/currency-exchange
 
   mydb:
     image: postgres:16
@@ -84,10 +60,10 @@ services:
       minio:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "curl -s http://localhost:8081/ || exit 1"]
+      test: ["CMD-SHELL", "curl -s http://localhost:8080/ || exit 1"]
       start_period: 40s
     ports:
-      - "8080:8081"
+      - "8080:8080"
 
   frontend:
     image: ghcr.io/rocknrollnotdead/cloud-storage-frontend:latest
@@ -148,7 +124,6 @@ services:
 volumes:
 
   pgdata:
-  sqlite-data:
   redis-data:
   minio-data:
 
