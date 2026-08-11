@@ -64,6 +64,9 @@ public class FolderRepositoryImpl implements FolderRepository {
 
                 String[] foldersAndFileName = resource.objectName().split("/");
 
+                if (foldersAndFileName.length <= 1){
+                    continue;
+                }
                 String originalName = foldersAndFileName[foldersAndFileName.length - 1];
 
                 if (!originalName.contains(query)){
