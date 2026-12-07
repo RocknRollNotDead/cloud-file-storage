@@ -46,8 +46,8 @@ public class SecurityConfig {
                                         "/v3/api-docs/**", "/swagger-ui/**", "/v3/api-docs.yaml",
                                         "/api/v3/api-docs/**", "/swagger-ui.html"
                                         // нужное только для раздачи статики, для фронтенда не нужно.
-//                              ,  "/", "/index.html", "/config.js", "/favicon.ico",
-//                                "/assets/**", "/error", "/login"
+                              ,  "/", "/index.html", "/config.js", "/favicon.ico",
+                                "/assets/**", "/error", "/login"
                                 ).permitAll()
                                 .anyRequest().authenticated()
                 )
