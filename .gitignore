@@ -10,8 +10,7 @@ legacy
 frontend
 site/static
 
-**/**/resources/static
-!**/**/resources/static/admin-panel.html
+
 cloud-storage-frontend-master
 
 app.jar

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ панель — Пользователи</title>
+    <style>
+        :root {
+            --bg: #f7f7f8;
+            --panel: #ffffff;
+            --border: #e2e2e6;
+            --text: #1f2328;
+            --muted: #6b7280;
+            --accent: #2563eb;
+            --danger: #dc2626;
+            --danger-hover: #b91c1c;
+            --radius: 8px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        header {
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        main {
+            max-width: 900px;
+            margin: 24px auto;
+            padding: 0 16px;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .toolbar button {
+            border: 1px solid var(--border);
+            background: var(--panel);
+            padding: 8px 14px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .toolbar button:hover { background: #f0f0f2; }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: #fafafa;
+            font-weight: 600;
+            color: var(--muted);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        tr:last-child td { border-bottom: none; }
+
+        td.actions { text-align: right; }
+
+        button.delete-btn {
+            border: 1px solid var(--danger);
+            color: var(--danger);
+            background: transparent;
+            padding: 6px 12px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        button.delete-btn:hover {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        button.delete-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .state-message {
+            padding: 32px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .state-message.error { color: var(--danger); }
+
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #1f2328;
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: var(--radius);
+            font-size: 13px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.2s, transform 0.2s;
+            pointer-events: none;
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        #toast.error { background: var(--danger); }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Админ панель — Пользователи</h1>
+</header>
+
+<main>
+    <div class="toolbar">
+        <span></span>
+        <button id="refreshBtn">Обновить</button>
+    </div>
+
+    <div class="panel">
+        <table id="usersTable" style="display:none;">
+            <thead>
+            <tr id="tableHeadRow"></tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+        <div id="stateMessage" class="state-message">Загрузка...</div>
+    </div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+    // Базовый путь API. Контроллер отвечает на /admin-panel/**,
+    // а WebMvcConfigurer добавляет префикс /api ко всем @RestController.
+    const API_BASE = '/api/admin-panel';
+
+    const tableEl = document.getElementById('usersTable');
+    const theadRow = document.getElementById('tableHeadRow');
+    const tbody = document.getElementById('tableBody');
+    const stateMessage = document.getElementById('stateMessage');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const toast = document.getElementById('toast');
+
+    function showToast(text, isError) {
+        toast.textContent = text;
+        toast.className = isError ? 'show error' : 'show';
+        setTimeout(() => { toast.className = ''; }, 2500);
+    }
+
+    function setState(text, isError) {
+        stateMessage.style.display = 'block';
+        stateMessage.className = 'state-message' + (isError ? ' error' : '');
+        stateMessage.textContent = text;
+        tableEl.style.display = 'none';
+    }
+
+    // Определяем id-поле в объекте пользователя.
+    function findIdKey(obj) {
+        const candidates = ['id', 'userId', 'user_id'];
+        return candidates.find(k => k in obj) || Object.keys(obj)[0];
+    }
+
+    function renderTable(users) {
+        if (!users.length) {
+            setState('Пользователей не найдено', false);
+            return;
+        }
+
+        const columns = Object.keys(users[0]);
+        const idKey = findIdKey(users[0]);
+
+        theadRow.innerHTML = columns.map(c => `<th>${c}</th>`).join('') + '<th></th>';
+
+        tbody.innerHTML = users.map(user => {
+            const cells = columns.map(c => `<td>${user[c] ?? ''}</td>`).join('');
+            return `<tr data-id="${user[idKey]}">
+        ${cells}
+        <td class="actions">
+          <button class="delete-btn" data-id="${user[idKey]}">Удалить файлы</button>
+        </td>
+      </tr>`;
+        }).join('');
+
+        stateMessage.style.display = 'none';
+        tableEl.style.display = 'table';
+    }
+
+    async function loadUsers() {
+        setState('Загрузка...', false);
+        try {
+            const res = await fetch(`${API_BASE}/users`, {
+                credentials: 'include'
+            });
+
+            if (res.status === 403 || res.status === 401) {
+                setState('Нет доступа. Требуется роль ADMIN.', true);
+                return;
+            }
+
+            if (!res.ok) {
+                setState(`Ошибка загрузки: ${res.status}`, true);
+                return;
+            }
+
+            const users = await res.json();
+            renderTable(users);
+        } catch (err) {
+            setState('Не удалось подключиться к серверу.', true);
+            console.error(err);
+        }
+    }
+
+    async function deleteUser(id, btn) {
+        if (!confirm(`Удалить файлы пользователя #${id}?`)) return;
+
+        btn.disabled = true;
+        btn.textContent = 'Удаление...';
+
+        try {
+            const res = await fetch(`${API_BASE}/users/${id}`, {
+                method: 'DELETE',
+                credentials: 'include'
+            });
+
+            if (res.status === 204 || res.ok) {
+                const row = tbody.querySelector(`tr[data-id="${id}"]`);
+                if (row) row.remove();
+                showToast('Файлы удалены', false);
+                if (!tbody.children.length) {
+                    setState('Пользователей не найдено', false);
+                }
+            } else {
+                showToast(`Ошибка удаления: ${res.status}`, true);
+                btn.disabled = false;
+                btn.textContent = 'Удалить';
+            }
+        } catch (err) {
+            showToast('Не удалось подключиться к серверу.', true);
+            btn.disabled = false;
+            btn.textContent = 'Удалить';
+            console.error(err);
+        }
+    }
+
+    tbody.addEventListener('click', (e) => {
+        if (e.target.classList.contains('delete-btn')) {
+            const id = e.target.getAttribute('data-id');
+            deleteUser(id, e.target);
+        }
+    });
+
+    refreshBtn.addEventListener('click', loadUsers);
+
+    loadUsers();
+</script>
+
+</body>
+</html>
