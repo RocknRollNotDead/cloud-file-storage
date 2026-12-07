@@ -25,7 +25,7 @@ public abstract class IntegrationTestBase {
             .withExposedPorts(6379);
 
     @Container
-    static MinIOContainer minio = new MinIOContainer("minio/minio:RELEASE.2024-01-16T16-07-38Z");
+    static MinIOContainer minio = new MinIOContainer("pgsty/silo:RELEASE.2026-11-12T00-00-00Z");
 
 
     @DynamicPropertySource
