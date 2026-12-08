@@ -8,25 +8,26 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.MinIOContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 
-@Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
 public abstract class IntegrationTestBase {
 
-    @Container
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
+    private static final DockerImageName MINIO_IMAGE =
+            DockerImageName.parse("pgsty/silo:RELEASE.2026-11-12T00-00-00Z")
+                    .asCompatibleSubstituteFor("minio/minio");
 
-    @Container
-    static GenericContainer<?> redis = new GenericContainer<>("redis:7")
-            .withExposedPorts(6379);
+    static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
+    static final GenericContainer<?> redis = new GenericContainer<>("redis:7").withExposedPorts(6379);
+    static final MinIOContainer minio = new MinIOContainer(MINIO_IMAGE);
 
-    @Container
-    static MinIOContainer minio = new MinIOContainer("pgsty/silo:RELEASE.2026-11-12T00-00-00Z");
-
+    static {
+        postgres.start();
+        redis.start();
+        minio.start();
+    }
 
     @DynamicPropertySource
     static void configureProperties(DynamicPropertyRegistry registry) {

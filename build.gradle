@@ -49,3 +49,12 @@ test {
 bootJar {
     archiveVersion = ''
 }
+
+tasks.withType(Test).configureEach {
+    def envFile = rootProject.file(".env")
+    if (envFile.exists()) {
+        envFile.readLines()
+                .findAll { it.trim() && !it.startsWith("#") && it.contains("=") }
+                .each { def (k, v) = it.split("=", 2); environment k.trim(), v.trim() }
+    }
+}
